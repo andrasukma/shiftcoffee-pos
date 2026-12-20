@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121214" />
+  <meta name="description" content="Kasir dan pembukuan offline ShiftCoffee." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>SHIFTCOFFEE — Aplikasi Kasir & Pembukuan Bulanan</title>
+  <style>
+    :root {
+      --bg: #0f0f10;
+      --card: #18181b;
+      --card-2: #222226;
+      --border: #2f2f35;
+      --gold: #facc15;
+      --gold-dark: #eab308;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html { color-scheme: dark; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text); }
+    button, input, select, textarea { font: inherit; }
+    button, .menu-item { touch-action: manipulation; }
+    input, select, textarea { font-size: 16px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: #121214; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--gold); color: #111; font-weight: 900;
+      display: grid; place-items: center; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: .5px; }
+    .brand h1 span { color: var(--gold); }
+    .brand small { color: var(--muted); font-size: 11px; display: block; }
+
+    .header-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .month-picker {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 10px; font-weight: 600;
+    }
+    .status-pill {
+      font-size: 11px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(34,197,94,.14); color: #86efac; border: 1px solid rgba(34,197,94,.35);
+    }
+    .status-pill.error {
+      background: rgba(239,68,68,.16); color: #fca5a5; border-color: rgba(239,68,68,.35);
+    }
+
+    /* Nav Tabs */
+    nav {
+      display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto;
+      background: #141416; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* POS Layout */
+    .pos-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 12px; font-size: 15px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toolbar input[type="search"] {
+      flex: 1; min-width: 180px; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    }
+    .chip {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+    }
+    .chip.active { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 700; }
+
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .menu-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+      transition: transform .08s ease, border-color .15s ease;
+    }
+    .menu-item:hover { border-color: var(--gold); }
+    .menu-item:active { transform: scale(.98); }
+    .menu-cat { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+    .menu-name { font-weight: 700; font-size: 14px; line-height: 1.25; }
+    .menu-price { color: var(--gold); font-weight: 800; font-size: 14px; margin-top: auto; }
+
+    /* Cart */
+    .cart-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin-bottom: 12px; }
+    .cart-row {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cart-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 40px; min-height: 40px; border-radius: 9px; border: 1px solid var(--border);
+      background: #141416; color: var(--text); cursor: pointer; font-weight: 700;
+    }
+    .note-input {
+      width: 100%; background: #141416; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 12px;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .form-group label { font-size: 12px; color: var(--muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px;
+    }
+
+    .summary-box {
+      background: #141416; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; gap: 6px; margin: 10px 0;
+    }
+    .sum-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .sum-row.total { color: var(--gold); font-size: 17px; font-weight: 800; border-top: 1px solid var(--border); padding-top: 6px; }
+
+    .quick-cash { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .btn {
+      min-height: 44px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+      cursor: pointer; font-weight: 700; background: var(--card-2); color: var(--text);
+    }
+    .btn-gold { background: var(--gold); color: #111; border-color: var(--gold); }
+    .btn-gold:hover { background: var(--gold-dark); }
+    .btn-green { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.4); }
+    .btn-red { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.35); }
+    .btn-sm { min-height: 40px; padding: 6px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    /* KPI Stats */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+    .kpi strong { display: block; font-size: 20px; margin-top: 4px; }
+    .kpi.in strong { color: #86efac; }
+    .kpi.out strong { color: #fca5a5; }
+    .kpi.net strong { color: var(--gold); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-in { background: rgba(34,197,94,.15); color: #86efac; }
+    .badge-out { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .badge-pos { background: rgba(250,204,21,.15); color: var(--gold); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); right: max(18px, env(safe-area-inset-right)); z-index: 99;
+      background: #14532d; color: #dcfce7; border: 1px solid #22c55e;
+      padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 13px;
+      display: none; box-shadow: 0 10px 25px rgba(0,0,0,.45);
+    }
+
+    /* Modal Struk */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.show { display: flex; }
+    .receipt {
+      background: #fff; color: #111; width: 100%; max-width: 340px; max-height: calc(100dvh - 32px); overflow-y: auto;
+      border-radius: 12px; padding: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .receipt h3 { text-align: center; margin: 0 0 4px; font-size: 16px; }
+    .receipt hr { border: none; border-top: 1px dashed #999; margin: 8px 0; }
+    .r-row { display: flex; justify-content: space-between; margin: 3px 0; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrint, #receiptPrint * { visibility: visible; }
+      #receiptPrint { position: fixed; inset: 0; max-width: none; }
+    }
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; }
+      .brand h1 { font-size: 16px; }
+      .header-controls { width: 100%; justify-content: space-between; }
+      .month-picker { min-height: 42px; }
+      nav { position: sticky; top: 0; z-index: 29; padding: 8px 10px; }
+      .tab-btn { min-height: 44px; padding: 8px 12px; }
+      main { padding: 12px; }
+      .pos-grid { gap: 12px; }
+      .toolbar input[type="search"] { min-width: 100%; min-height: 44px; }
+      .chip { min-height: 42px; }
+      .menu-grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
+      .menu-item { min-height: 112px; }
+      .form-grid { grid-template-columns: 1fr; gap: 0; }
+      .form-group input, .form-group select, .form-group textarea { min-height: 44px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi { min-width: 0; }
+      .kpi strong { overflow-wrap: anywhere; font-size: 17px; }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+      table { min-width: 680px; }
+      .modal-bg { padding: 12px; }
+      .receipt { max-height: calc(100dvh - 24px); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">S</div>
+    <div>
+      <h1>SHIFT<span>COFFEE</span></h1>
+      <small>Kasir &amp; Pembukuan Bulanan • Offline-First</small>
+    </div>
+  </div>
+  <div class="header-controls">
+    <label for="monthFilter" style="font-size:12px;color:var(--muted);">Periode:</label>
+    <input type="month" id="monthFilter" class="month-picker" />
+    <span id="storageBadge" class="status-pill" role="status" aria-live="polite">Memeriksa penyimpanan…</span>
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-tab="pos">Kasir (POS)</button>
+  <button class="tab-btn" data-tab="cashflow">Arus Kas Bulanan</button>
+  <button class="tab-btn" data-tab="history">Riwayat Penjualan <span id="histCount">0</span></button>
+  <button class="tab-btn" data-tab="settings">Backup &amp; Pengaturan</button>
+</nav>
+
+<main>
+  <!-- TAB 1: POS -->
+  <section id="tab-pos" class="tab-panel active">
+    <div class="pos-grid">
+      <div class="card">
+        <div class="toolbar">
+          <input type="search" id="searchMenu" placeholder="Cari menu SHIFTCOFFEE..." />
+          <button class="chip active" data-cat="ALL">Semua (12)</button>
+          <button class="chip" data-cat="COFFEE">Coffee (6)</button>
+          <button class="chip" data-cat="NON COFFEE">Non Coffee (6)</button>
+        </div>
+        <div id="menuGrid" class="menu-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Keranjang Pesanan</h2>
+        <div id="cartList" class="cart-list">
+          <div style="color:var(--muted);font-size:13px;">Belum ada menu dipilih.</div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nama Pelanggan</label>
+            <input type="text" id="custName" placeholder="Umum" />
+          </div>
+          <div class="form-group">
+            <label>Tipe Order</label>
+            <select id="orderType">
+              <option value="Takeaway">Takeaway</option>
+              <option value="Dine In">Dine In</option>
+              <option value="GoFood">GoFood</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Diskon (Rp)</label>
+            <input type="number" id="discountInput" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Metode Bayar</label>
+            <select id="payMethod">
+              <option value="Tunai">Tunai</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="sum-row"><span>Subtotal</span><span id="sumSub">Rp 0</span></div>
+          <div class="sum-row"><span>Diskon</span><span id="sumDisc">Rp 0</span></div>
+          <div class="sum-row total"><span>Grand Total</span><span id="sumTotal">Rp 0</span></div>
+        </div>
+
+        <div id="cashSection">
+          <div class="form-group">
+            <label>Uang Diterima (Rp)</label>
+            <input type="number" id="cashInput" min="0" placeholder="Masukkan nominal..." />
+          </div>
+          <div class="quick-cash">
+            <button type="button" class="btn btn-sm" data-cash="exact">Uang Pas</button>
+            <button type="button" class="btn btn-sm" data-cash="10000">10rb</button>
+            <button type="button" class="btn btn-sm" data-cash="20000">20rb</button>
+            <button type="button" class="btn btn-sm" data-cash="50000">50rb</button>
+            <button type="button" class="btn btn-sm" data-cash="100000">100rb</button>
+          </div>
+          <div class="sum-row" style="margin-bottom:10px;">
+            <span>Kembalian</span><strong id="sumChange" style="color:#86efac;">Rp 0</strong>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-red" id="clearCartBtn">Kosongkan</button>
+          <button class="btn btn-gold btn-block" id="checkoutBtn">Bayar &amp; Simpan</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ARUS KAS -->
+  <section id="tab-cashflow" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi in"><small>Total Pemasukan (POS + Lain)</small><strong id="cfTotalIn">Rp 0</strong></div>
+      <div class="kpi out"><small>Total Pengeluaran</small><strong id="cfTotalOut">Rp 0</strong></div>
+      <div class="kpi net"><small>Saldo Bersih Bulan Ini</small><strong id="cfNet">Rp 0</strong></div>
+      <div class="kpi"><small>Tunai / Non-Tunai (QRIS)</small><strong id="cfSplit" style="font-size:14px;">Rp 0 / Rp 0</strong></div>
+    </div>
+
+    <div class="pos-grid">
+      <div class="card">
+        <h3>Input Pemasukan / Pengeluaran Manual</h3>
+        <form id="cfForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Jenis</label>
+              <select id="cfType">
+                <option value="expense">Pengeluaran (-)</option>
+                <option value="income">Pemasukan (+)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Jalur Kas</label>
+              <select id="cfChannel">
+                <option value="Tunai">Tunai (Laci)</option>
+                <option value="Non-Tunai">Non-Tunai (QRIS/Bank)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Kategori</label>
+              <select id="cfCategory">
+                <option value="Bahan Baku">Bahan Baku</option>
+                <option value="Es Batu">Es Batu</option>
+                <option value="Cup & Packaging">Cup &amp; Packaging</option>
+                <option value="Listrik & Gas">Listrik &amp; Gas</option>
+                <option value="Modal Awal">Modal Awal</option>
+                <option value="Operasional Lain">Operasional Lain</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nominal (Rp)</label>
+              <input type="number" id="cfAmount" min="1" required placeholder="Contoh: 25000" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Keterangan</label>
+            <input type="text" id="cfNote" placeholder="Contoh: Beli susu UHT 2 liter" />
+          </div>
+          <button type="submit" class="btn btn-gold btn-block">Simpan ke Arus Kas</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;">Mutasi Arus Kas (<span id="cfMonthLabel"></span>)</h3>
+          <button class="btn btn-green btn-sm" id="exportCfCsvBtn">Export CSV Keuangan</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tanggal</th><th>Jenis</th><th>Kategori / Ket.</th><th>Jalur</th><th>Nominal</th><th></th></tr>
+            </thead>
+            <tbody id="cfTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: RIWAYAT PENJUALAN -->
+  <section id="tab-history" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi net"><small>Omzet Penjualan POS</small><strong id="hisOmzet">Rp 0</strong></div>
+      <div class="kpi"><small>Total Order</small><strong id="hisOrders">0 Order</strong></div>
+      <div class="kpi"><small>Total Cup Terjual</small><strong id="hisCups">0 Cup</strong></div>
+      <div class="kpi"><small>Menu Terlaris</small><strong id="hisTop" style="font-size:15px;">-</strong></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;">Riwayat Order (<span id="hisMonthLabel"></span>)</h3>
+        <button class="btn btn-gold btn-sm" id="exportSalesCsvBtn">Export Penjualan CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Waktu</th><th>Pelanggan</th><th>Item</th><th>Metode</th><th>Total</th><th></th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BACKUP & PENGATURAN -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="pos-grid">
+      <div class="card">
+        <h3>Backup &amp; Restore Permanen (.JSON)</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5;">
+          Semua data disimpan otomatis per bulan di browser ini. Di Android, buka dari Chrome melalui HTTPS lalu pilih <b>Tambahkan ke layar utama</b> agar halaman bisa dibuka offline. Untuk pindah HP ↔ PC atau cadangan aman, unduh file <b>.JSON</b> secara rutin.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+          <button class="btn btn-gold" id="backupAllBtn">Backup Semua Bulan (.JSON)</button>
+          <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+            Restore / Buka Backup (.JSON)
+            <input type="file" id="restoreInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+        <button class="btn btn-red btn-sm" id="resetMonthBtn">Hapus Data Bulan Aktif Saja</button>
+      </div>
+
+      <div class="card">
+        <h3>Koneksi Cloud Opsional (Supabase)</h3>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5;">
+          Tidak wajib diisi. Aplikasi tetap jalan 100% offline. Jika nanti sudah membuat proyek gratis Supabase, simpan URL &amp; Anon Key di sini agar siap disambungkan.
+        </p>
+        <div class="form-group">
+          <label>Supabase Project URL</label>
+          <input type="url" id="sbUrl" placeholder="https://xxxxx.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label>Supabase Anon Key</label>
+          <input type="text" id="sbKey" placeholder="eyJhbGciOi..." />
+        </div>
+        <button class="btn btn-green btn-sm" id="saveSbBtn">Simpan Konfigurasi Lokal</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal Struk -->
+<div id="receiptModal" class="modal-bg">
+  <div class="receipt" id="receiptPrint">
+    <h3>SHIFTCOFFEE</h3>
+    <div style="text-align:center;font-size:10px;">Good Coffee / Good Mood / Better Shift</div>
+    <hr />
+    <div id="receiptBody"></div>
+    <hr />
+    <div style="text-align:center;font-size:10px;margin-bottom:10px;">Terima kasih! Ngopi dulu, sebelum shift.</div>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button class="btn btn-gold btn-sm" onclick="window.print()">Cetak</button>
+      <button class="btn btn-sm" id="closeReceiptBtn">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  const MENU = [
+    { id: 'c1', name: 'Es Kopi Americano', cat: 'COFFEE', price: 7000 },
+    { id: 'c2', name: 'Es Kopi Susu', cat: 'COFFEE', price: 8000 },
+    { id: 'c3', name: 'Es Kopi Susu Gula Aren', cat: 'COFFEE', price: 10000 },
+    { id: 'c4', name: 'Es Capucino', cat: 'COFFEE', price: 8000 },
+    { id: 'c5', name: 'Es Kopi Latte', cat: 'COFFEE', price: 8000 },
+    { id: 'c6', name: 'Butterscoth', cat: 'COFFEE', price: 12000 },
+    { id: 'n1', name: 'Matcha', cat: 'NON COFFEE', price: 10000 },
+    { id: 'n2', name: 'Thai Tea', cat: 'NON COFFEE', price: 10000 },
+    { id: 'n3', name: 'Lychee Tea', cat: 'NON COFFEE', price: 7000 },
+    { id: 'n4', name: 'Lemon Tea', cat: 'NON COFFEE', price: 7000 },
+    { id: 'n5', name: 'Teh', cat: 'NON COFFEE', price: 5000 },
+    { id: 'n6', name: 'Mango Peach', cat: 'NON COFFEE', price: 8000 }
+  ];
+
+  const STORAGE_KEY = 'shiftcoffee_pos_v2_monthly';
+  const SB_KEY = 'shiftcoffee_sb_config';
+  let activeCat = 'ALL';
+  let cart = [];
+  let db = loadDB();
+  let currentMonth = getCurrentMonthKey();
+
+  const $ = (id) => document.getElementById(id);
+  const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+  function getCurrentMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function showToast(msg, isError = false) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.style.background = isError ? '#7f1d1d' : '#14532d';
+    t.style.borderColor = isError ? '#ef4444' : '#22c55e';
+    t.style.display = 'block';
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.style.display = 'none', 2800);
+  }
+
+  function loadDB() {
+    try {
+      const test = '__sc_test__';
+      localStorage.setItem(test, '1');
+      localStorage.removeItem(test);
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        setStorageStatus('Tersimpan Lokal');
+        return { orders: [], cashflow: [] };
+      }
+      const parsed = JSON.parse(raw);
+      setStorageStatus('Tersimpan Lokal');
+      return {
+        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+        cashflow: Array.isArray(parsed.cashflow) ? parsed.cashflow : []
+      };
+    } catch {
+      setStorageStatus('Penyimpanan tidak tersedia', true);
+      return { orders: [], cashflow: [] };
+    }
+  }
+
+  function setStorageStatus(message, isError = false) {
+    const badge = document.getElementById('storageBadge');
+    badge.textContent = message;
+    badge.classList.toggle('error', isError);
+  }
+
+  function saveDB() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      setStorageStatus('Tersimpan Lokal');
+      return true;
+    } catch {
+      setStorageStatus('Gagal menyimpan — backup diperlukan', true);
+      return false;
+    }
+  }
+
+  function monthOrders() {
+    return db.orders.filter(o => o.monthKey === currentMonth);
+  }
+
+  function monthCashflow() {
+    return db.cashflow.filter(c => c.monthKey === currentMonth);
+  }
+
+  function renderMenu() {
+    const q = $('searchMenu').value.trim().toLowerCase();
+    const list = MENU.filter(m =>
+      (activeCat === 'ALL' || m.cat === activeCat) &&
+      m.name.toLowerCase().includes(q)
+    );
+    $('menuGrid').innerHTML = list.map(m => `
+      <div class="menu-item" onclick="window._addItem('${m.id}')">
+        <span class="menu-cat">${m.cat}</span>
+        <div class="menu-name">${m.name}</div>
+        <div class="menu-price">${rp(m.price)}</div>
+      </div>
+    `).join('');
+  }
+
+  window._addItem = (id) => {
+    const m = MENU.find(x => x.id === id);
+    if (!m) return;
+    const ex = cart.find(x => x.id === id);
+    if (ex) ex.qty++;
+    else cart.push({ ...m, qty: 1, note: '' });
+    renderCart();
+  };
+
+  window._qty = (idx, delta) => {
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    renderCart();
+  };
+
+  window._note = (idx, val) => { cart[idx].note = val; };
+
+  function calcTotals() {
+    const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const disc = Math.max(0, Number($('discountInput').value || 0));
+    const total = Math.max(0, sub - disc);
+    return { sub, disc, total };
+  }
+
+  function renderCart() {
+    if (!cart.length) {
+      $('cartList').innerHTML = '<div style="color:var(--muted);font-size:13px;">Belum ada menu dipilih.</div>';
+    } else {
+      $('cartList').innerHTML = cart.map((i, idx) => `
+        <div class="cart-row">
+          <div class="cart-top">
+            <div>
+              <strong>${i.name}</strong>
+              <div style="font-size:12px;color:var(--gold);">${rp(i.price * i.qty)}</div>
+            </div>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="window._qty(${idx},-1)">-</button>
+              <span>${i.qty}</span>
+              <button class="qty-btn" onclick="window._qty(${idx},1)">+</button>
+            </div>
+          </div>
+          <input class="note-input" placeholder="Catatan (Less Ice / Less Sugar)" value="${i.note}" oninput="window._note(${idx}, this.value)" />
+        </div>
+      `).join('');
+    }
+    const { sub, disc, total } = calcTotals();
+    $('sumSub').textContent = rp(sub);
+    $('sumDisc').textContent = rp(disc);
+    $('sumTotal').textContent = rp(total);
+    const cash = Number($('cashInput').value || 0);
+    $('sumChange').textContent = rp(Math.max(0, cash - total));
+  }
+
+  function checkout() {
+    if (!cart.length) return showToast('Pilih minimal 1 menu dulu!', true);
+    const { sub, disc, total } = calcTotals();
+    const method = $('payMethod').value;
+    const cashPaid = method === 'Tunai' ? Number($('cashInput').value || 0) : total;
+    if (method === 'Tunai' && cashPaid < total) {
+      return showToast('Uang diterima kurang dari Grand Total!', true);
+    }
+    const now = new Date();
+    const order = {
+      id: 'SC-' + String(now.getTime()).slice(-6),
+      monthKey: currentMonth,
+      timestamp: now.toISOString(),
+      timeLabel: now.toLocaleString('id-ID'),
+      customer: $('custName').value.trim() || 'Umum',
+      type: $('orderType').value,
+      method,
+      totalCups: cart.reduce((s, i) => s + i.qty, 0),
+      subtotal: sub,
+      discount: disc,
+      grandTotal: total,
+      cashPaid,
+      change: Math.max(0, cashPaid - total),
+      items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, note: i.note }))
+    };
+    db.orders.unshift(order);
+    if (!saveDB()) {
+      db.orders.shift();
+      return showToast('Transaksi belum disimpan. Buka aplikasi di browser biasa dan pastikan penyimpanan situs diizinkan.', true);
+    }
+    openReceipt(order);
+    cart = [];
+    $('custName').value = '';
+    $('discountInput').value = 0;
+    $('cashInput').value = '';
+    renderCart();
+    renderAllReports();
+    showToast('Transaksi tersimpan ke pembukuan ' + currentMonth);
+  }
+
+  function openReceipt(o) {
+    const rows = o.items.map(i => `
+      <div class="r-row"><span>${i.qty}x ${i.name}</span><span>${rp(i.price * i.qty)}</span></div>
+      ${i.note ? `<div style="font-size:10px;color:#555;margin-left:10px;">* ${i.note}</div>` : ''}
+    `).join('');
+    $('receiptBody').innerHTML = `
+      <div class="r-row"><span>ID</span><span>${o.id}</span></div>
+      <div class="r-row"><span>Waktu</span><span>${o.timeLabel}</span></div>
+      <div class="r-row"><span>Pelanggan</span><span>${o.customer} (${o.type})</span></div>
+      <hr />
+      ${rows}
+      <hr />
+      <div class="r-row"><span>Subtotal</span><span>${rp(o.subtotal)}</span></div>
+      <div class="r-row"><span>Diskon</span><span>${rp(o.discount)}</span></div>
+      <div class="r-row" style="font-weight:bold;font-size:13px;"><span>TOTAL</span><span>${rp(o.grandTotal)}</span></div>
+      <div class="r-row"><span>Bayar (${o.method})</span><span>${rp(o.cashPaid)}</span></div>
+      <div class="r-row"><span>Kembalian</span><span>${rp(o.change)}</span></div>
+    `;
+    $('receiptModal').classList.add('show');
+  }
+
+  function renderAllReports() {
+    const orders = monthOrders();
+    const cf = monthCashflow();
+    $('histCount').textContent = orders.length;
+    $('cfMonthLabel').textContent = currentMonth;
+    $('hisMonthLabel').textContent = currentMonth;
+
+    // Riwayat KPI
+    const omzet = orders.reduce((s, o) => s + o.grandTotal, 0);
+    const cups = orders.reduce((s, o) => s + o.totalCups, 0);
+    const counter = {};
+    orders.forEach(o => o.items.forEach(i => counter[i.name] = (counter[i.name] || 0) + i.qty));
+    const topEntry = Object.entries(counter).sort((a, b) => b[1] - a[1])[0];
+
+    $('hisOmzet').textContent = rp(omzet);
+    $('hisOrders').textContent = `${orders.length} Order`;
+    $('hisCups').textContent = `${cups} Cup`;
+    $('hisTop').textContent = topEntry ? `${topEntry[0]} (${topEntry[1]})` : '-';
+
+    $('historyBody').innerHTML = orders.length ? orders.map(o => `
+      <tr>
+        <td><b>${o.id}</b></td>
+        <td>${o.timeLabel}</td>
+        <td>${o.customer}<br><small style="color:var(--muted)">${o.type}</small></td>
+        <td>${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</td>
+        <td><span class="badge badge-pos">${o.method}</span></td>
+        <td><b>${rp(o.grandTotal)}</b></td>
+        <td><button class="btn btn-red btn-sm" onclick="window._delOrder('${o.id}')">Hapus</button></td>
+      </tr>
+    `).join('') : '<tr><td colspan="7" style="color:var(--muted);text-align:center;">Belum ada transaksi pada bulan ini.</td></tr>';
+
+    // Arus Kas KPI
+    const manualIn = cf.filter(c => c.type === 'income').reduce((s, c) => s + c.amount, 0);
+    const manualOut = cf.filter(c => c.type === 'expense').reduce((s, c) => s + c.amount, 0);
+    const totalIn = omzet + manualIn;
+    const net = totalIn - manualOut;
+
+    const cashIn = orders.filter(o => o.method === 'Tunai').reduce((s, o) => s + o.grandTotal, 0) +
+      cf.filter(c => c.type === 'income' && c.channel === 'Tunai').reduce((s, c) => s + c.amount, 0);
+    const cashOut = cf.filter(c => c.type === 'expense' && c.channel === 'Tunai').reduce((s, c) => s + c.amount, 0);
+
+    const nonCashIn = orders.filter(o => o.method !== 'Tunai').reduce((s, o) => s + o.grandTotal, 0) +
+      cf.filter(c => c.type === 'income' && c.channel !== 'Tunai').reduce((s, c) => s + c.amount, 0);
+    const nonCashOut = cf.filter(c => c.type === 'expense' && c.channel !== 'Tunai').reduce((s, c) => s + c.amount, 0);
+
+    $('cfTotalIn').textContent = rp(totalIn);
+    $('cfTotalOut').textContent = rp(manualOut);
+    $('cfNet').textContent = rp(net);
+    $('cfSplit').textContent = `${rp(cashIn - cashOut)} / ${rp(nonCashIn - nonCashOut)}`;
+
+    const combined = [
+      ...orders.map(o => ({
+        date: o.timeLabel, type: 'pos', label: `POS ${o.id} (${o.customer})`,
+        channel: o.method === 'Tunai' ? 'Tunai' : 'Non-Tunai', amount: o.grandTotal, delId: null
+      })),
+      ...cf.map(c => ({
+        date: c.timeLabel, type: c.type, label: `${c.category}${c.note ? ' — ' + c.note : ''}`,
+        channel: c.channel, amount: c.amount, delId: c.id
+      }))
+    ];
+
+    $('cfTableBody').innerHTML = combined.length ? combined.map(row => `
+      <tr>
+        <td>${row.date}</td>
+        <td><span class="badge ${row.type === 'expense' ? 'badge-out' : row.type === 'pos' ? 'badge-pos' : 'badge-in'}">
+          ${row.type === 'expense' ? 'Keluar' : row.type === 'pos' ? 'POS' : 'Masuk'}
+        </span></td>
+        <td>${row.label}</td>
+        <td>${row.channel}</td>
+        <td style="color:${row.type === 'expense' ? '#fca5a5' : '#86efac'};font-weight:700;">
+          ${row.type === 'expense' ? '-' : '+'}${rp(row.amount)}
+        </td>
+        <td>${row.delId ? `<button class="btn btn-red btn-sm" onclick="window._delCf('${row.delId}')">×</button>` : ''}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" style="color:var(--muted);text-align:center;">Belum ada mutasi pada bulan ini.</td></tr>';
+  }
+
+  window._delOrder = (id) => {
+    if (!confirm('Hapus transaksi ini?')) return;
+    const previousOrders = db.orders;
+    db.orders = db.orders.filter(o => o.id !== id);
+    if (!saveDB()) {
+      db.orders = previousOrders;
+      return showToast('Transaksi gagal dihapus karena penyimpanan tidak tersedia.', true);
+    }
+    renderAllReports(); showToast('Order dihapus.');
+  };
+
+  window._delCf = (id) => {
+    if (!confirm('Hapus catatan arus kas ini?')) return;
+    const previousCashflow = db.cashflow;
+    db.cashflow = db.cashflow.filter(c => c.id !== id);
+    if (!saveDB()) {
+      db.cashflow = previousCashflow;
+      return showToast('Catatan gagal dihapus karena penyimpanan tidak tersedia.', true);
+    }
+    renderAllReports(); showToast('Catatan dihapus.');
+  };
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportSalesCSV() {
+    const orders = monthOrders();
+    if (!orders.length) {
+      return showToast(`Tidak ada transaksi di bulan ${currentMonth} untuk diexport!`, true);
+    }
+    const header = ['Order ID', 'Waktu', 'Pelanggan', 'Tipe', 'Metode Bayar', 'Total Cup', 'Subtotal', 'Diskon', 'Grand Total', 'Detail Item'];
+    const rows = orders.map(o => [
+      o.id, o.timeLabel, o.customer, o.type, o.method, o.totalCups, o.subtotal, o.discount, o.grandTotal,
+      o.items.map(i => `${i.qty}x ${i.name}${i.note ? ' (' + i.note + ')' : ''}`).join(' | ')
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    downloadFile(`Penjualan_SHIFTCOFFEE_${currentMonth}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast(`CSV ${orders.length} transaksi bulan ${currentMonth} diunduh!`);
+  }
+
+  function exportCashflowCSV() {
+    const orders = monthOrders();
+    const cf = monthCashflow();
+    if (!orders.length && !cf.length) {
+      return showToast(`Belum ada mutasi di bulan ${currentMonth}!`, true);
+    }
+    const header = ['Waktu', 'Jenis', 'Kategori / Sumber', 'Jalur', 'Nominal', 'Keterangan'];
+    const rows = [
+      ...orders.map(o => [o.timeLabel, 'Pemasukan POS', o.id, o.method, o.grandTotal, o.customer]),
+      ...cf.map(c => [c.timeLabel, c.type === 'expense' ? 'Pengeluaran' : 'Pemasukan Manual', c.category, c.channel, c.type === 'expense' ? -c.amount : c.amount, c.note || ''])
+    ];
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    downloadFile(`Keuangan_SHIFTCOFFEE_${currentMonth}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast(`CSV Keuangan bulan ${currentMonth} diunduh!`);
+  }
+
+  // Events
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      $('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      ch.classList.add('active');
+      activeCat = ch.dataset.cat;
+      renderMenu();
+    });
+  });
+
+  $('searchMenu').addEventListener('input', renderMenu);
+  $('discountInput').addEventListener('input', renderCart);
+  $('cashInput').addEventListener('input', renderCart);
+  $('payMethod').addEventListener('change', () => {
+    $('cashSection').style.display = $('payMethod').value === 'Tunai' ? 'block' : 'none';
+  });
+
+  document.querySelectorAll('[data-cash]').forEach(b => {
+    b.addEventListener('click', () => {
+      const { total } = calcTotals();
+      $('cashInput').value = b.dataset.cash === 'exact' ? total : Number(b.dataset.cash);
+      renderCart();
+    });
+  });
+
+  $('clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
+  $('checkoutBtn').addEventListener('click', checkout);
+  $('closeReceiptBtn').addEventListener('click', () => $('receiptModal').classList.remove('show'));
+
+  $('monthFilter').value = currentMonth;
+  $('monthFilter').addEventListener('change', (e) => {
+    currentMonth = e.target.value || getCurrentMonthKey();
+    renderAllReports();
+  });
+
+  $('cfForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const now = new Date();
+    const amount = Number($('cfAmount').value || 0);
+    if (amount <= 0) return showToast('Nominal harus lebih dari 0!', true);
+    const entry = {
+      id: 'CF-' + String(now.getTime()).slice(-6),
+      monthKey: currentMonth,
+      timestamp: now.toISOString(),
+      timeLabel: now.toLocaleString('id-ID'),
+      type: $('cfType').value,
+      channel: $('cfChannel').value,
+      category: $('cfCategory').value,
+      amount,
+      note: $('cfNote').value.trim()
+    };
+    db.cashflow.unshift(entry);
+    if (!saveDB()) {
+      db.cashflow.shift();
+      return showToast('Arus kas belum disimpan. Pastikan penyimpanan browser diizinkan.', true);
+    }
+    $('cfAmount').value = '';
+    $('cfNote').value = '';
+    renderAllReports();
+    showToast('Arus kas berhasil disimpan!');
+  });
+
+  $('exportSalesCsvBtn').addEventListener('click', exportSalesCSV);
+  $('exportCfCsvBtn').addEventListener('click', exportCashflowCSV);
+
+  $('backupAllBtn').addEventListener('click', () => {
+    downloadFile(`Backup_SHIFTCOFFEE_${currentMonth}.json`, JSON.stringify(db, null, 2), 'application/json');
+    showToast('File Backup .JSON berhasil diunduh!');
+  });
+
+  $('restoreInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed.orders) || !Array.isArray(parsed.cashflow)) throw new Error();
+        const previousDB = db;
+        db = parsed;
+        if (!saveDB()) {
+          db = previousDB;
+          showToast('Backup gagal disimpan. Data lama tetap digunakan.', true);
+          return;
+        }
+        renderAllReports();
+        showToast('Backup berhasil dipulihkan!');
+      } catch {
+        showToast('File JSON tidak valid!', true);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  $('resetMonthBtn').addEventListener('click', () => {
+    if (!confirm(`Yakin hapus semua transaksi & arus kas bulan ${currentMonth}?`)) return;
+    const previousOrders = db.orders;
+    const previousCashflow = db.cashflow;
+    db.orders = db.orders.filter(o => o.monthKey !== currentMonth);
+    db.cashflow = db.cashflow.filter(c => c.monthKey !== currentMonth);
+    if (!saveDB()) {
+      db.orders = previousOrders;
+      db.cashflow = previousCashflow;
+      return showToast('Data gagal dihapus karena penyimpanan tidak tersedia.', true);
+    }
+    renderAllReports(); showToast(`Data bulan ${currentMonth} dibersihkan.`);
+  });
+
+  // Muat & simpan config Supabase opsional
+  try {
+    const sb = JSON.parse(localStorage.getItem(SB_KEY) || '{}');
+    if (sb.url) $('sbUrl').value = sb.url;
+    if (sb.key) $('sbKey').value = sb.key;
+  } catch {}
+  $('saveSbBtn').addEventListener('click', () => {
+    try {
+      localStorage.setItem(SB_KEY, JSON.stringify({ url: $('sbUrl').value.trim(), key: $('sbKey').value.trim() }));
+      showToast('Konfigurasi Supabase disimpan.');
+    } catch {
+      showToast('Gagal menyimpan konfigurasi.', true);
+    }
+  });
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      showToast('Mode offline belum aktif. Buka halaman sekali saat online.', true);
+    });
+  }
+
+  renderMenu();
+  renderCart();
+  renderAllReports();
+})();
+</script>
+</body>
+</html>

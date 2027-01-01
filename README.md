@@ -1,6 +1,6 @@
 # SHIFTCOFFEE Kasir & Pembukuan
 
-Aplikasi kasir offline-first berdasarkan file menu SHIFTCOFFEE yang dikirim pengguna. Berisi 24 menu dengan foto produk, termasuk menu lama dan tambahan dari poster menu, dalam satu halaman HTML tanpa library atau koneksi layanan pihak ketiga.
+Aplikasi kasir offline-first berdasarkan file menu SHIFTCOFFEE yang dikirim pengguna. Berisi 29 menu dengan foto produk, termasuk lima menu Hot baru, dalam satu halaman HTML tanpa library atau koneksi layanan pihak ketiga.
 
 ## Buka di Android
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shiftcoffee-pos-v4';
+const CACHE_NAME = 'shiftcoffee-pos-v5';
 const MENU_IMAGES = [
   'americano.jpg',
   'butterscotch-coffee.jpg',
@@ -31,7 +31,9 @@ const APP_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
+      .then((cache) => cache.addAll(APP_FILES.map((file) => (
+        new Request(new URL(file, self.registration.scope), { cache: 'reload' })
+      ))))
       .then(() => self.skipWaiting())
   );
 });
@@ -48,6 +50,24 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+
+  const requestUrl = new URL(event.request.url);
+  if (event.request.mode === 'navigate' || requestUrl.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((cached) => (
+          cached || caches.match(new URL('./index.html', self.registration.scope).href)
+        )))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

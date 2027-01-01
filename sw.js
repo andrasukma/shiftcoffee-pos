@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shiftcoffee-pos-v3';
+const CACHE_NAME = 'shiftcoffee-pos-v4';
 const MENU_IMAGES = [
   'americano.jpg',
   'butterscotch-coffee.jpg',

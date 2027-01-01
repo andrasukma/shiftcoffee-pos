@@ -1,5 +1,32 @@
-const CACHE_NAME = 'shiftcoffee-pos-v2';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'shiftcoffee-pos-v3';
+const MENU_IMAGES = [
+  'americano.jpg',
+  'butterscotch-coffee.jpg',
+  'cappuccino.jpg',
+  'caramel-latte.jpg',
+  'choco-lava-cincau.jpg',
+  'chocolate-cheese.jpg',
+  'chocolate-milkshake.jpg',
+  'cookies-cream.jpg',
+  'kopi-gula-aren.jpg',
+  'kopi-latte.jpg',
+  'kopi-susu.jpg',
+  'matcha.jpg',
+  'palm-sugar-matcha.jpg',
+  'strawberry-cheese.jpg',
+  'strawberry-matcha.jpg',
+  'strawberry-milkshake.jpg',
+  'strawberry-yakult.jpg',
+  'strawberrycano.jpg',
+  'vanilla-latte.jpg'
+];
+const APP_FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  ...MENU_IMAGES.map((image) => `./assets/menu/${image}`)
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

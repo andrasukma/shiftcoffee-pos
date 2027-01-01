@@ -102,6 +102,10 @@
     }
     .menu-item:hover { border-color: var(--gold); }
     .menu-item:active { transform: scale(.98); }
+    .menu-photo {
+      display: block; width: 100%; height: 150px; border-radius: 9px;
+      object-fit: cover; background: var(--card);
+    }
     .menu-cat { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
     .menu-name { font-weight: 700; font-size: 14px; line-height: 1.25; }
     .menu-price { color: var(--gold); font-weight: 800; font-size: 14px; margin-top: auto; }
@@ -113,6 +117,8 @@
       padding: 10px; display: flex; flex-direction: column; gap: 6px;
     }
     .cart-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cart-product { min-width: 0; display: flex; align-items: center; gap: 9px; }
+    .cart-photo { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; object-fit: cover; }
     .qty-ctrl { display: flex; align-items: center; gap: 6px; }
     .qty-btn {
       width: 40px; min-height: 40px; border-radius: 9px; border: 1px solid var(--border);
@@ -208,7 +214,9 @@
       .toolbar input[type="search"] { min-width: 100%; min-height: 44px; }
       .chip { min-height: 42px; }
       .menu-grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
-      .menu-item { min-height: 112px; }
+      .menu-item { min-height: 112px; padding: 9px; }
+      .menu-photo { height: 124px; }
+      .cart-photo { width: 42px; height: 42px; flex-basis: 42px; }
       .form-grid { grid-template-columns: 1fr; gap: 0; }
       .form-group input, .form-group select, .form-group textarea { min-height: 44px; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -252,9 +260,9 @@
       <div class="card">
         <div class="toolbar">
           <input type="search" id="searchMenu" placeholder="Cari menu SHIFTCOFFEE..." />
-          <button class="chip active" data-cat="ALL">Semua (12)</button>
-          <button class="chip" data-cat="COFFEE">Coffee (6)</button>
-          <button class="chip" data-cat="NON COFFEE">Non Coffee (6)</button>
+          <button class="chip active" data-cat="ALL">Semua (24)</button>
+          <button class="chip" data-cat="COFFEE">Coffee (8)</button>
+          <button class="chip" data-cat="NON COFFEE">Non Coffee (16)</button>
         </div>
         <div id="menuGrid" class="menu-grid"></div>
       </div>
@@ -481,18 +489,30 @@
 <script>
 (() => {
   const MENU = [
-    { id: 'c1', name: 'Es Kopi Americano', cat: 'COFFEE', price: 7000 },
-    { id: 'c2', name: 'Es Kopi Susu', cat: 'COFFEE', price: 8000 },
-    { id: 'c3', name: 'Es Kopi Susu Gula Aren', cat: 'COFFEE', price: 10000 },
-    { id: 'c4', name: 'Es Capucino', cat: 'COFFEE', price: 8000 },
-    { id: 'c5', name: 'Es Kopi Latte', cat: 'COFFEE', price: 8000 },
-    { id: 'c6', name: 'Butterscoth', cat: 'COFFEE', price: 12000 },
-    { id: 'n1', name: 'Matcha', cat: 'NON COFFEE', price: 10000 },
-    { id: 'n2', name: 'Thai Tea', cat: 'NON COFFEE', price: 10000 },
-    { id: 'n3', name: 'Lychee Tea', cat: 'NON COFFEE', price: 7000 },
-    { id: 'n4', name: 'Lemon Tea', cat: 'NON COFFEE', price: 7000 },
-    { id: 'n5', name: 'Teh', cat: 'NON COFFEE', price: 5000 },
-    { id: 'n6', name: 'Mango Peach', cat: 'NON COFFEE', price: 8000 }
+    { id: 'c1', name: 'Es Kopi Americano', cat: 'COFFEE', price: 7000, image: 'americano.jpg' },
+    { id: 'c2', name: 'Es Kopi Susu', cat: 'COFFEE', price: 8000, image: 'kopi-susu.jpg' },
+    { id: 'c3', name: 'Es Kopi Susu Gula Aren', cat: 'COFFEE', price: 10000, image: 'kopi-gula-aren.jpg' },
+    { id: 'c4', name: 'Es Capucino', cat: 'COFFEE', price: 8000, image: 'cappuccino.jpg' },
+    { id: 'c5', name: 'Es Kopi Latte', cat: 'COFFEE', price: 8000, image: 'kopi-latte.jpg' },
+    { id: 'c6', name: 'Butterscoth', cat: 'COFFEE', price: 12000, image: 'butterscotch-coffee.jpg' },
+    { id: 'c7', name: 'Vanilla Latte', cat: 'COFFEE', price: 13000, image: 'vanilla-latte.jpg' },
+    { id: 'c8', name: 'Caramel Latte', cat: 'COFFEE', price: 13000, image: 'caramel-latte.jpg' },
+    { id: 'n1', name: 'Matcha', cat: 'NON COFFEE', price: 10000, image: 'matcha.jpg' },
+    { id: 'n2', name: 'Thai Tea', cat: 'NON COFFEE', price: 10000, image: 'kopi-susu.jpg' },
+    { id: 'n3', name: 'Lychee Tea', cat: 'NON COFFEE', price: 7000, image: 'strawberry-yakult.jpg' },
+    { id: 'n4', name: 'Lemon Tea', cat: 'NON COFFEE', price: 7000, image: 'strawberrycano.jpg' },
+    { id: 'n5', name: 'Teh', cat: 'NON COFFEE', price: 5000, image: 'americano.jpg' },
+    { id: 'n6', name: 'Mango Peach', cat: 'NON COFFEE', price: 8000, image: 'strawberry-milkshake.jpg' },
+    { id: 'n7', name: 'Strawberry Matcha', cat: 'NON COFFEE', price: 15000, image: 'strawberry-matcha.jpg' },
+    { id: 'n8', name: 'Palm Sugar Matcha', cat: 'NON COFFEE', price: 15000, image: 'palm-sugar-matcha.jpg' },
+    { id: 'n9', name: 'Strawberry Milkshake', cat: 'NON COFFEE', price: 13000, image: 'strawberry-milkshake.jpg' },
+    { id: 'n10', name: 'Strawberry Yakult', cat: 'NON COFFEE', price: 15000, image: 'strawberry-yakult.jpg' },
+    { id: 'n11', name: 'Strawberrycano', cat: 'NON COFFEE', price: 13000, image: 'strawberrycano.jpg' },
+    { id: 'n12', name: 'Strawberry Cheese', cat: 'NON COFFEE', price: 14000, image: 'strawberry-cheese.jpg' },
+    { id: 'n13', name: 'Chocolate Milkshake', cat: 'NON COFFEE', price: 12000, image: 'chocolate-milkshake.jpg' },
+    { id: 'n14', name: 'Chocolate Cheese', cat: 'NON COFFEE', price: 13000, image: 'chocolate-cheese.jpg' },
+    { id: 'n15', name: 'Choco Lava Cincau', cat: 'NON COFFEE', price: 15000, image: 'choco-lava-cincau.jpg' },
+    { id: 'n16', name: 'Cookies & Cream', cat: 'NON COFFEE', price: 15000, image: 'cookies-cream.jpg' }
   ];
 
   const STORAGE_KEY = 'shiftcoffee_pos_v2_monthly';
@@ -575,6 +595,7 @@
     );
     $('menuGrid').innerHTML = list.map(m => `
       <div class="menu-item" onclick="window._addItem('${m.id}')">
+        <img class="menu-photo" src="assets/menu/${m.image}" alt="${m.name}" loading="lazy" decoding="async" />
         <span class="menu-cat">${m.cat}</span>
         <div class="menu-name">${m.name}</div>
         <div class="menu-price">${rp(m.price)}</div>
@@ -613,9 +634,12 @@
       $('cartList').innerHTML = cart.map((i, idx) => `
         <div class="cart-row">
           <div class="cart-top">
-            <div>
-              <strong>${i.name}</strong>
-              <div style="font-size:12px;color:var(--gold);">${rp(i.price * i.qty)}</div>
+            <div class="cart-product">
+              <img class="cart-photo" src="assets/menu/${i.image}" alt="" />
+              <div>
+                <strong>${i.name}</strong>
+                <div style="font-size:12px;color:var(--gold);">${rp(i.price * i.qty)}</div>
+              </div>
             </div>
             <div class="qty-ctrl">
               <button class="qty-btn" onclick="window._qty(${idx},-1)">-</button>
